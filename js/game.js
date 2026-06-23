@@ -271,7 +271,7 @@ export class Game {
     this._processEvents(events);
 
     // ---- Vehicle-vs-vehicle ramming ----
-    this._collisions();
+    this._collisions(dt);
 
     // ---- Vehicle visuals ----
     for (const v of this.vehicles) v.syncVisual(dt);
@@ -355,18 +355,18 @@ export class Game {
       if (d > h.radius + 1.5) continue;
       if (h.type === "ice") { grip = Math.min(grip, 0.28); }
       else if (h.type === "lava") {
-        if (v.alive) { const killed = v.takeDamage(28 * dt, this.effects); this.effects.fire(v.pos.clone()); if (killed) this._onKill(null, v); }
+        if (v.alive) { const killed = v.takeDamage(16 * dt, this.effects); this.effects.fire(v.pos.clone()); if (killed) this._onKill(null, v); }
         grip = Math.min(grip, 0.7);
       }
       else if (h.type === "toxic") {
-        if (v.alive) { v.takeDamage(8 * dt, this.effects); }
-        v.speed *= Math.pow(0.6, dt); grip = Math.min(grip, 0.55);
+        if (v.alive) { v.takeDamage(5 * dt, this.effects); }
+        v.speed *= Math.pow(0.7, dt); grip = Math.min(grip, 0.6);
         if (Math.random() < 0.3) this.effects.smoke(v.pos.clone(), 0.5, 0x99cc33);
       }
       else if (h.type === "mines" && h.armed && d < h.radius) {
         h.armed = false; h.mesh.visible = false;
         this.effects.explosion(h.pos.clone(), 1.0, 0xffaa33, true);
-        const killed = v.takeDamage(45, this.effects); if (killed) this._onKill(null, v);
+        const killed = v.takeDamage(28, this.effects); if (killed) this._onKill(null, v);
       }
     }
     return grip;
@@ -414,8 +414,9 @@ export class Game {
   }
 
   // ---------- Ramming collisions between vehicles ----------
-  _collisions() {
+  _collisions(dt) {
     const MIN = 4.4;
+    for (const v of this.vehicles) if (v._ramCd > 0) v._ramCd -= dt;
     for (let i = 0; i < this.vehicles.length; i++) {
       for (let j = i + 1; j < this.vehicles.length; j++) {
         const a = this.vehicles[i], b = this.vehicles[j];
@@ -425,12 +426,14 @@ export class Game {
         if (d < MIN && d > 0.001) {
           const push = delta.normalize().multiplyScalar((MIN - d) * 0.5);
           a.pos.add(push); b.pos.sub(push);
-          // Ramming damage from the faster/heavier attacker.
+          // Ramming damage only on a genuine high-speed impact (heavier/faster wins),
+          // rate-limited so a sustained scrape can't stack damage every frame.
           const closing = a.vel.clone().sub(b.vel).length();
-          if (closing > 8) {
+          if (closing > 16 && (a._ramCd || 0) <= 0 && (b._ramCd || 0) <= 0) {
+            a._ramCd = b._ramCd = 0.4;
             const aRam = a.def.mass * a.speedKmh, bRam = b.def.mass * b.speedKmh;
-            const dmg = Math.min(18, closing * 0.6);
-            if (aRam > bRam) { if (b.takeDamage(dmg, this.effects) ) this._onKill(a === this.player ? a : null, b); }
+            const dmg = Math.min(14, closing * 0.35);
+            if (aRam > bRam) { if (b.takeDamage(dmg, this.effects)) this._onKill(a === this.player ? a : null, b); }
             else { if (a.takeDamage(dmg, this.effects)) this._onKill(b === this.player ? b : null, a); }
             this.effects.sparks(a.pos.clone().lerp(b.pos, 0.5).setY(1.5), 0xffcc66, 6, 5);
             if (a === this.player || b === this.player) this.effects.shake(0.2);
@@ -481,26 +484,33 @@ export class Game {
   _dynamicHazards(dt) {
     const h = this.biome.hazard;
     if (!["mortar", "debris", "traffic"].includes(h)) return;
+    if (this.matchTime < 5) return; // grace window at the start of a mission
     this.spawnTimers.hazard -= dt;
     if (this.spawnTimers.hazard <= 0) {
-      this.spawnTimers.hazard = 1.4 + Math.random() * 1.6;
-      const tgt = this.vehicles[Math.floor(Math.random() * this.vehicles.length)];
+      this.spawnTimers.hazard = 2.6 + Math.random() * 2.4;
+      // Bias strikes toward AI so the player isn't relentlessly shelled.
+      let tgt = this.vehicles[Math.floor(Math.random() * this.vehicles.length)];
+      if (tgt === this.player && Math.random() < 0.6) {
+        const others = this.vehicles.filter(v => v !== this.player && v.alive);
+        if (others.length) tgt = others[Math.floor(Math.random() * others.length)];
+      }
       if (!tgt) return;
-      const pos = this.world.randomStrikeNear(tgt.pos, 26);
+      const pos = this.world.randomStrikeNear(tgt.pos, 30);
       Audio.alarm();
-      // delayed impact
+      // Telegraph the strike with a warning marker, then impact.
+      this.effects.shockwave(new THREE.Vector3(pos.x, 0.3, pos.z), 0xffaa22, 7);
       setTimeout(() => {
         if (!this.running) return;
         this.effects.explosion(new THREE.Vector3(pos.x, 0.5, pos.z), 1.6, h === "traffic" ? 0x00e5ff : 0xffaa22, true);
         for (const v of this.vehicles) {
           if (!v.alive) continue;
-          if (v.pos.distanceTo(new THREE.Vector3(pos.x, 0, pos.z)) < 9) {
-            const killed = v.takeDamage(40, this.effects);
+          if (v.pos.distanceTo(new THREE.Vector3(pos.x, 0, pos.z)) < 7) {
+            const killed = v.takeDamage(26, this.effects);
             if (v === this.player) this.ui.vignette("hurt");
             if (killed) this._onKill(null, v);
           }
         }
-      }, 900);
+      }, 1100);
     }
   }
 

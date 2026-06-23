@@ -256,11 +256,9 @@ export class World {
       const t = types[Math.floor(Math.random() * types.length)];
       const mat = new THREE.MeshStandardMaterial({ color: t.color, roughness: 0.8, metalness: 0.3, emissive: t.explosive ? 0x551100 : 0x000000, emissiveIntensity: t.explosive ? 0.3 : 0 });
       const mesh = new THREE.Mesh(t.geo, mat);
-      // place off the immediate racing line but inside arena
-      let p;
-      do { p = new THREE.Vector3((Math.random()-0.5)*ARENA*1.5, t.y, (Math.random()-0.5)*ARENA*1.5); }
-      while (this._nearTrack(p, 6) && Math.random() < 0.6);
-      mesh.position.copy(p);
+      // Props act as cover lining the track but never block the racing line itself.
+      const p = this._spot(t.radius + 6);
+      mesh.position.set(p.x, t.y, p.z);
       mesh.rotation.y = Math.random() * Math.PI;
       mesh.castShadow = true; mesh.receiveShadow = true;
       this.scene.add(mesh);
@@ -273,13 +271,25 @@ export class World {
     return false;
   }
 
+  // Find a ground position that is clear of the racing line and the start grid.
+  _spot(minTrack) {
+    for (let k = 0; k < 30; k++) {
+      const p = new THREE.Vector3((Math.random()-0.5)*ARENA*1.7, 0, (Math.random()-0.5)*ARENA*1.7);
+      if (this.startPos && p.distanceTo(this.startPos) < 30) continue;
+      if (!this._nearTrack(p, minTrack)) return p;
+    }
+    // fallback: shove it into a far corner well away from everything
+    return new THREE.Vector3((Math.random()<0.5?-1:1)*ARENA*1.3, 0, (Math.random()<0.5?-1:1)*ARENA*1.3);
+  }
+
   // ---------- Biome hazards ----------
   _hazards() {
     const b = this.biome;
     const count = b.hazard === "mortar" || b.hazard === "debris" || b.hazard === "traffic" ? 0 : 14;
     for (let i = 0; i < count; i++) {
       let mesh, radius = 5;
-      const p = new THREE.Vector3((Math.random()-0.5)*ARENA*1.4, 0, (Math.random()-0.5)*ARENA*1.4);
+      // Hazards can threaten the mid-track but never the start grid.
+      const p = this._spot(9);
       if (b.hazard === "lava") {
         const geo = new THREE.CircleGeometry(5 + Math.random()*3, 16); geo.rotateX(-Math.PI/2);
         mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xff3300, emissive: 0xff5500, emissiveIntensity: 1.2, roughness: 0.4 }));

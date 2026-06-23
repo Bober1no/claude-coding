@@ -203,6 +203,8 @@ export class Vehicle {
     this.group.rotation.y = heading;
     this.vel.set(0, 0, 0);
     this.speed = 0;
+    // Brief spawn protection so the start-line scrum / hazards can't insta-kill.
+    this.invuln = 3.0;
   }
 
   forwardVec() { return new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading)); }
@@ -221,15 +223,18 @@ export class Vehicle {
     else { this.boostFuel = Math.min(this.boostMax, this.boostFuel + 12 * dt); }
     const boostMul = this.boostActive ? 1.55 : 1;
 
-    // Acceleration along heading.
-    const maxSpd = (this.topSpeed / 12) * boostMul; // scaled to world units/s
-    const accel = (this.accelRate / 12) * boostMul;
+    // Acceleration along heading. SPEED_SCALE converts the km/h-style stat into
+    // world units/sec (the km/h readout divides back out by the same scale).
+    const maxSpd = this.topSpeed * Vehicle.SPEED_SCALE * boostMul; // world units/s
+    // Arcade acceleration: punchier from a standstill, easing off near top speed.
+    const speed01 = Math.min(1, Math.abs(this.speed) / Math.max(1, maxSpd));
+    const accel = this.accelRate * Vehicle.ACCEL_SCALE * (1.4 - 0.5 * speed01) * boostMul;
     if (controls.brake) {
-      this.speed *= Math.pow(0.05, dt); // hard brake
+      this.speed *= Math.pow(0.04, dt); // hard brake
     } else if (throttle !== 0) {
       this.speed += accel * throttle * dt;
     } else {
-      this.speed *= Math.pow(0.4, dt); // engine braking
+      this.speed *= Math.pow(0.78, dt); // gentle coasting so you keep momentum
     }
     // clamp
     const revMax = maxSpd * 0.4;
@@ -349,8 +354,12 @@ export class Vehicle {
     this.scene.remove(this.group);
   }
 
-  get speedKmh() { return Math.abs(this.speed) * 12; }
+  get speedKmh() { return Math.abs(this.speed) / Vehicle.SPEED_SCALE; }
   get hp01() { return this.hp / this.maxHp; }
   get shield01() { return this.maxShield ? this.shield / this.maxShield : 0; }
   get boost01() { return this.boostFuel / this.boostMax; }
 }
+
+// Tuning constants for the arcade driving model.
+Vehicle.SPEED_SCALE = 0.16;  // world units/sec per km/h stat (bigger = faster movement)
+Vehicle.ACCEL_SCALE = 0.34;  // base acceleration multiplier

@@ -106,19 +106,19 @@ export const DIFFICULTIES = [
 export const VEHICLES = [
   { id: "ravager", name: "Ravager", icon: "🚙", color: 0xff5722, accent: 0x111111,
     desc: "Balanced all-terrain assault buggy. Reliable in any zone.",
-    speed: 210, accel: 46, armor: 100, handling: 0.82, mass: 1.0, price: 0, unlockLevel: 1, body: "buggy" },
+    speed: 240, accel: 80, armor: 120, handling: 0.82, mass: 1.0, price: 0, unlockLevel: 1, body: "buggy" },
   { id: "juggernaut", name: "Juggernaut", icon: "🛻", color: 0x607d8b, accent: 0x263238,
     desc: "Heavy armored truck. Slow but soaks damage and rams hard.",
-    speed: 180, accel: 34, armor: 180, handling: 0.66, mass: 1.6, price: 2500, unlockLevel: 2, body: "truck" },
+    speed: 210, accel: 60, armor: 220, handling: 0.66, mass: 1.6, price: 2500, unlockLevel: 2, body: "truck" },
   { id: "viper", name: "Viper", icon: "🏎", color: 0x00e5ff, accent: 0x002b33,
     desc: "Hypersonic interceptor. Blistering speed, paper-thin armor.",
-    speed: 260, accel: 60, armor: 70, handling: 0.9, mass: 0.78, price: 4200, unlockLevel: 3, body: "racer" },
+    speed: 320, accel: 105, armor: 85, handling: 0.9, mass: 0.78, price: 4200, unlockLevel: 3, body: "racer" },
   { id: "warhog", name: "War Hog", icon: "🚚", color: 0x8bc34a, accent: 0x1b2e0a,
     desc: "Military gun-platform. Big weapon bonuses, brutish handling.",
-    speed: 195, accel: 40, armor: 150, handling: 0.72, mass: 1.35, price: 6800, unlockLevel: 5, body: "apc", weaponBonus: 1.25 },
+    speed: 225, accel: 70, armor: 185, handling: 0.72, mass: 1.35, price: 6800, unlockLevel: 5, body: "apc", weaponBonus: 1.25 },
   { id: "phantom", name: "Phantom", icon: "🛸", color: 0xb388ff, accent: 0x1a0a33,
     desc: "Experimental hover-tank. Ignores terrain grip penalties.",
-    speed: 235, accel: 52, armor: 120, handling: 0.95, mass: 0.9, price: 12000, unlockLevel: 7, body: "hover", ignoreGrip: true },
+    speed: 285, accel: 92, armor: 150, handling: 0.95, mass: 0.9, price: 12000, unlockLevel: 7, body: "hover", ignoreGrip: true },
 ];
 
 // ---------- WEAPONS ----------
