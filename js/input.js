@@ -37,7 +37,7 @@ class InputManager {
   get left()     { return this.keys["a"] || this.keys["arrowleft"]; }
   get right()    { return this.keys["d"] || this.keys["arrowright"]; }
   get boost()    { return this.keys["shift"]; }
-  get brake()    { return this.keys[" "]; }
+  get drift()    { return this.keys[" "]; }   // handbrake-style drift
   get fire1()    { return this.keys["j"] || this.keys["control"] || this.mouseDown; }
   get fire2()    { return this.keys["k"] || this.keys["f"]; }
   get shieldKey(){ return this.keys["l"] || this.keys["e"]; }

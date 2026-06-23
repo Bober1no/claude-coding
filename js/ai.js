@@ -25,6 +25,12 @@ export class AIController {
       aggression: 0.4 + Math.random() * 0.6,
       caution: 0.3 + Math.random() * 0.5,
       flank: Math.random() < 0.5 ? 1 : -1,
+      // How strongly this driver prefers hunting the player over other rivals
+      // (multiplies the player's perceived distance). 0.55 = keen on the player,
+      // 1.0 = neutral / fights whoever's nearest. The spread means the player is
+      // usually the favourite target, but a closer rival can still pull aggro —
+      // so it never collapses into the whole pack dog-piling the player.
+      playerBias: 0.55 + Math.random() * 0.45,
     };
     // pick nearest waypoint to start
     this.wpIndex = this._nearestWaypoint(vehicle.pos);
@@ -162,9 +168,13 @@ export class AIController {
 
   _nearestEnemy(ctx) {
     let best = null, bd = Infinity;
+    const bias2 = this.personality.playerBias * this.personality.playerBias;
     for (const other of ctx.vehicles) {
       if (other === this.v || !other.alive) continue;
-      const d = other.pos.distanceToSquared(this.v.pos);
+      let d = other.pos.distanceToSquared(this.v.pos);
+      // Make the player feel "closer" so most drivers prefer hunting them, while a
+      // genuinely nearby rival can still steal aggro (so it's never a flat 100%).
+      if (other.isPlayer) d *= bias2;
       if (d < bd) { bd = d; best = other; }
     }
     return best;

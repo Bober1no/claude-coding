@@ -311,7 +311,7 @@ export class Game {
       throttle: Input.forward ? 1 : Input.back ? -1 : 0,
       steer: Input.left ? -1 : Input.right ? 1 : 0,
       boost: Input.boost,
-      brake: Input.brake,
+      drift: Input.drift,
       shield: Input.shieldKey,
     };
     const boosting = controls.boost && p.boost01 > 0.02 && controls.throttle > 0;
@@ -329,6 +329,12 @@ export class Game {
 
     const grip = this._environment(p, dt);
     p.drive(controls, dt, grip);
+
+    // Tire smoke kicked up while drifting.
+    if (p.drifting && Math.abs(p.speed) > 4) {
+      const rear = p.pos.clone().addScaledVector(p.forwardVec(), -2.4).setY(0.4);
+      this.effects.smoke(rear, 0.5, 0xcfcfcf);
+    }
 
     if (Input.fire1) this.weapons.fire(p, 0, this.vehicles);
     if (Input.fire2) this.weapons.fire(p, 1, this.vehicles);

@@ -40,6 +40,7 @@ export class Vehicle {
     this.empTimer = 0;       // disabled by EMP
     this.invuln = 0;
     this.flashTimer = 0;
+    this.drifting = false;
 
     // Weapon state: [primary mg, secondary]
     this.weapons = [
@@ -229,27 +230,36 @@ export class Vehicle {
     // Arcade acceleration: punchier from a standstill, easing off near top speed.
     const speed01 = Math.min(1, Math.abs(this.speed) / Math.max(1, maxSpd));
     const accel = this.accelRate * Vehicle.ACCEL_SCALE * (1.4 - 0.5 * speed01) * boostMul;
+
+    // Handbrake drift: hold while moving to break rear grip and swing the tail out.
+    // Scrubs a little speed and sharpens the turn; releasing snaps grip back so you
+    // rocket out of the slide in the new direction.
+    const drifting = controls.drift && Math.abs(this.speed) > maxSpd * 0.18 && !disabled;
+    this.drifting = drifting;
+
     if (controls.brake) {
-      this.speed *= Math.pow(0.04, dt); // hard brake
+      this.speed *= Math.pow(0.04, dt); // hard brake (AI)
     } else if (throttle !== 0) {
       this.speed += accel * throttle * dt;
     } else {
       this.speed *= Math.pow(0.78, dt); // gentle coasting so you keep momentum
     }
+    if (drifting) this.speed *= Math.pow(0.72, dt); // bleed some speed mid-slide
     // clamp
     const revMax = maxSpd * 0.4;
     this.speed = Math.max(-revMax, Math.min(maxSpd, this.speed));
 
     // Steering scales with speed (less effective at crawl & very high speed).
     const speedFactor = Math.min(1, Math.abs(this.speed) / (maxSpd * 0.25));
-    const turnRate = (1.6 * this.handling) * speedFactor * Math.sign(this.speed || 1);
+    const turnRate = (1.6 * this.handling) * speedFactor * (drifting ? 1.7 : 1) * Math.sign(this.speed || 1);
     this.angVel = steer * turnRate;
     this.heading -= this.angVel * dt;
 
     // Build velocity from forward direction, blended with previous velocity for drift.
     const fwd = this.forwardVec();
     const desired = fwd.clone().multiplyScalar(this.speed);
-    const effGrip = this.ignoreGrip ? 0.95 : grip;
+    let effGrip = this.ignoreGrip ? 0.95 : grip;
+    if (drifting) effGrip *= 0.25; // rear steps out — velocity lags behind facing
     // grip = how quickly velocity aligns to facing. Low grip → drift.
     const align = 1 - Math.pow(1 - effGrip, dt * 60);
     this.vel.lerp(desired, align);

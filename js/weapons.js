@@ -9,6 +9,12 @@
 import * as THREE from "three";
 
 const VEHICLE_RADIUS = 2.6;
+// Projectile launch speed = def.speed * PROJ_SPEED (world units/sec). Cars top out
+// around 38-51 u/s, so this keeps every round comfortably faster than its targets.
+const PROJ_SPEED = 0.45;
+// AI shots that land on other AI are heavily reduced so rivals stop wiping each
+// other out — the player still takes (and deals) full damage.
+const AI_FRIENDLY_FIRE = 0.35;
 
 export class WeaponSystem {
   constructor(scene, world, effects, audio) {
@@ -66,7 +72,7 @@ export class WeaponSystem {
       dir.normalize();
     }
     // Inherit a little of the shooter's velocity for feel.
-    const speed = def.speed / 6;
+    const speed = def.speed * PROJ_SPEED;
     const vel = dir.multiplyScalar(speed).addScaledVector(vehicle.vel, 0.15);
 
     let mesh;
@@ -85,7 +91,7 @@ export class WeaponSystem {
 
     this.projectiles.push({
       mesh, pos: origin.clone(), vel, dir, def, dmg,
-      owner: vehicle, life: def.type === "bullet" ? 0.5 : 4.0,
+      owner: vehicle, life: def.type === "bullet" ? 0.8 : 5.0,
       type: def.type, radius: def.type === "rocket" || def.type === "shell" ? 1.0 : 0.6,
       homing, splash: def.type === "rocket" ? 7 : def.type === "shell" ? 4 : def.type === "homing" ? 6 : 0,
       prevPos: origin.clone(),
@@ -120,21 +126,31 @@ export class WeaponSystem {
       if (t === vehicle || !t.alive) continue;
       if (t.pos.distanceTo(vehicle.pos) < 22) {
         t.empTimer = Math.max(t.empTimer, 2.2);
-        const killed = t.takeDamage(dmg, this.effects, vehicle);
-        this._extraEvents.push({ type: killed ? "kill" : "hit", target: t, owner: vehicle, dmg, pos: t.pos.clone(), killed });
+        const dealt = dmg * this._ffMult(vehicle, t);
+        const killed = t.takeDamage(dealt, this.effects, vehicle);
+        this._extraEvents.push({ type: killed ? "kill" : "hit", target: t, owner: vehicle, dmg: dealt, pos: t.pos.clone(), killed });
       }
     }
+  }
+
+  // AI shots hitting other AI deal heavily reduced damage; everything else is full.
+  _ffMult(owner, target) {
+    return (owner && !owner.isPlayer && target && !target.isPlayer) ? AI_FRIENDLY_FIRE : 1;
   }
 
   // Resolve a blast at `pos` affecting all vehicles & props in radius.
   _blast(pos, radius, dmg, owner, vehicles, big = false) {
     this.effects.explosion(pos, big ? 1.4 : 1.0, 0xff5522, big);
+    if (owner && owner.isPlayer) this.effects.shake(big ? 0.32 : 0.2);
     for (const v of vehicles) {
       if (!v.alive) continue;
       const d = v.pos.distanceTo(pos);
       if (d < radius + VEHICLE_RADIUS) {
         const falloff = 1 - d / (radius + VEHICLE_RADIUS);
-        const applied = dmg * (0.4 + 0.6 * falloff);
+        const applied = dmg * (0.4 + 0.6 * falloff) * this._ffMult(owner, v);
+        // Shove the target away from the blast for weighty explosions.
+        const push = v.pos.clone().sub(pos); push.y = 0;
+        if (push.lengthSq() > 1e-4) v.vel.addScaledVector(push.normalize(), Math.min(10, applied * 0.22));
         const killed = v.takeDamage(applied, this.effects, owner);
         this._pendingEvents.push({ type: killed ? "kill" : "hit", target: v, owner, dmg: applied, pos: v.pos.clone(), killed });
       }
@@ -186,9 +202,11 @@ export class WeaponSystem {
       // Moving projectiles (bullet/shell/rocket/homing)
       p.prevPos.copy(p.pos);
       if (p.homing && p.homing.alive && (p.type === "homing")) {
-        const toT = p.homing.pos.clone().sub(p.pos).normalize();
-        p.dir.lerp(toT, Math.min(1, dt * 2.4)).normalize();
-        const sp = p.def.speed / 6;
+        // Lead the target a little and turn hard so missiles actually connect.
+        const aim = p.homing.pos.clone().addScaledVector(p.homing.vel, 0.25);
+        const toT = aim.sub(p.pos).normalize();
+        p.dir.lerp(toT, Math.min(1, dt * 4.5)).normalize();
+        const sp = p.def.speed * PROJ_SPEED;
         p.vel.copy(p.dir).multiplyScalar(sp);
         // wobbly smoke trail
         this.effects.smoke(p.pos.clone(), 0.4, 0x666666);
@@ -206,10 +224,12 @@ export class WeaponSystem {
       if (p.type === "bullet") this.effects.tracer(p.prevPos, p.pos, p.def.color);
 
       // ---- Collision (segment vs spheres) ----
+      // Generous hit radius (extra slack for the player) so shots feel like they connect.
+      const hitR = VEHICLE_RADIUS + (p.radius || 0) + (p.owner.isPlayer ? 1.8 : 0.4);
       let hit = null;
       for (const v of vehicles) {
         if (v === p.owner || !v.alive) continue;
-        if (this._segHit(p.prevPos, p.pos, v.pos, VEHICLE_RADIUS)) { hit = v; break; }
+        if (this._segHit(p.prevPos, p.pos, v.pos, hitR)) { hit = v; break; }
       }
       let hitProp = null;
       if (!hit) {
@@ -223,10 +243,14 @@ export class WeaponSystem {
         if (p.splash > 0) {
           this._blast(p.pos.clone(), p.splash, p.dmg, p.owner, vehicles, p.type === "rocket");
         } else {
-          const killed = hit.takeDamage(p.dmg, this.effects, p.owner);
-          this.effects.sparks(p.pos.clone(), 0xffcc66, 8, 6);
+          const dealt = p.dmg * this._ffMult(p.owner, hit);
+          const killed = hit.takeDamage(dealt, this.effects, p.owner);
+          // Punchy feedback: knockback + spark burst scaled to the hit.
+          hit.vel.addScaledVector(p.dir, Math.min(7, dealt * 0.16));
+          this.effects.sparks(p.pos.clone(), 0xffcc66, 10 + Math.min(16, dealt * 0.4), 7);
+          if (hit.isPlayer || p.owner.isPlayer) this.effects.shake(Math.min(0.35, 0.06 + dealt * 0.004));
           this.audio.hit();
-          this._pendingEvents.push({ type: killed ? "kill" : "hit", target: hit, owner: p.owner, dmg: p.dmg, pos: hit.pos.clone(), killed });
+          this._pendingEvents.push({ type: killed ? "kill" : "hit", target: hit, owner: p.owner, dmg: dealt, pos: hit.pos.clone(), killed });
         }
         this._kill(p, i); continue;
       }

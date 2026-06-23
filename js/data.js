@@ -124,13 +124,13 @@ export const VEHICLES = [
 // ---------- WEAPONS ----------
 // type drives behaviour in weapons.js. cooldown in seconds; reload after mag empties.
 export const WEAPONS = [
-  { id: "mg",      name: "Machine Gun",   icon: "🔫", type: "bullet",  dmg: 7,   cooldown: 0.09, mag: 50, reload: 1.8, speed: 320, spread: 0.02, price: 0,    unlockLevel: 1, slot: 0, color: 0xffe066, desc: "Rapid-fire tracer rounds. Always equipped." },
-  { id: "cannon",  name: "Auto-Cannon",   icon: "💥", type: "shell",   dmg: 34,  cooldown: 0.55, mag: 12, reload: 2.4, speed: 240, spread: 0.01, price: 800,  unlockLevel: 1, slot: 1, color: 0xff8a3c, desc: "High-damage explosive shells with splash." },
-  { id: "rocket",  name: "Rocket Pod",    icon: "🚀", type: "rocket",  dmg: 55,  cooldown: 0.9,  mag: 6,  reload: 3.2, speed: 180, spread: 0.05, price: 1600, unlockLevel: 2, slot: 1, color: 0xff5722, desc: "Dumb-fire rockets with large blast radius." },
-  { id: "homing",  name: "Homing Missile",icon: "🎯", type: "homing",  dmg: 48,  cooldown: 1.4,  mag: 4,  reload: 4.0, speed: 150, spread: 0,    price: 3200, unlockLevel: 3, slot: 1, color: 0xff1744, desc: "Locks onto nearest rival and tracks it." },
-  { id: "bomb",    name: "Drop Bomb",     icon: "💣", type: "bomb",    dmg: 80,  cooldown: 1.2,  mag: 5,  reload: 3.0, speed: 0,   spread: 0,    price: 2200, unlockLevel: 4, slot: 1, color: 0x333333, desc: "Drops behind you. Detonates on contact." },
-  { id: "mine",    name: "Land Mine",     icon: "⚫", type: "mine",    dmg: 70,  cooldown: 0.8,  mag: 6,  reload: 3.0, speed: 0,   spread: 0,    price: 1800, unlockLevel: 4, slot: 1, color: 0x9e9e9e, desc: "Deploys a proximity mine on the track." },
-  { id: "emp",     name: "EMP Burst",     icon: "⚡", type: "emp",     dmg: 18,  cooldown: 3.0,  mag: 3,  reload: 5.0, speed: 0,   spread: 0,    price: 4500, unlockLevel: 6, slot: 1, color: 0x00e5ff, desc: "Radial pulse that stuns & disables nearby foes." },
+  { id: "mg",      name: "Machine Gun",   icon: "🔫", type: "bullet",  dmg: 8,   cooldown: 0.10, mag: 50, reload: 1.8, speed: 380, spread: 0.012, price: 0,    unlockLevel: 1, slot: 0, color: 0xffe066, desc: "Rapid-fire tracer rounds. Always equipped." },
+  { id: "cannon",  name: "Auto-Cannon",   icon: "💥", type: "shell",   dmg: 42,  cooldown: 0.62, mag: 12, reload: 2.4, speed: 330, spread: 0.006, price: 800,  unlockLevel: 1, slot: 1, color: 0xff8a3c, desc: "High-damage explosive shells with splash." },
+  { id: "rocket",  name: "Rocket Pod",    icon: "🚀", type: "rocket",  dmg: 68,  cooldown: 1.05, mag: 6,  reload: 3.2, speed: 250, spread: 0.035, price: 1600, unlockLevel: 2, slot: 1, color: 0xff5722, desc: "Dumb-fire rockets with large blast radius." },
+  { id: "homing",  name: "Homing Missile",icon: "🎯", type: "homing",  dmg: 58,  cooldown: 1.5,  mag: 4,  reload: 4.0, speed: 210, spread: 0,     price: 3200, unlockLevel: 3, slot: 1, color: 0xff1744, desc: "Locks onto nearest rival and tracks it." },
+  { id: "bomb",    name: "Drop Bomb",     icon: "💣", type: "bomb",    dmg: 92,  cooldown: 1.2,  mag: 5,  reload: 3.0, speed: 0,   spread: 0,     price: 2200, unlockLevel: 4, slot: 1, color: 0x333333, desc: "Drops behind you. Detonates on contact." },
+  { id: "mine",    name: "Land Mine",     icon: "⚫", type: "mine",    dmg: 82,  cooldown: 0.8,  mag: 6,  reload: 3.0, speed: 0,   spread: 0,     price: 1800, unlockLevel: 4, slot: 1, color: 0x9e9e9e, desc: "Deploys a proximity mine on the track." },
+  { id: "emp",     name: "EMP Burst",     icon: "⚡", type: "emp",     dmg: 24,  cooldown: 3.0,  mag: 3,  reload: 5.0, speed: 0,   spread: 0,     price: 4500, unlockLevel: 6, slot: 1, color: 0x00e5ff, desc: "Radial pulse that stuns & disables nearby foes." },
 ];
 
 // ---------- UPGRADE TRACKS ----------
