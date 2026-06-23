@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>WAR RACING ARENA</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Three.js loaded as ES modules via import map (runs directly in any modern browser) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- ================= LOADING SCREEN ================= -->
+  <div id="loading-screen" class="screen active">
+    <div class="loader-content">
+      <h1 class="game-logo">WAR&nbsp;RACING<span class="logo-accent">ARENA</span></h1>
+      <div class="loader-bar"><div id="loader-fill" class="loader-fill"></div></div>
+      <p id="loader-text" class="loader-text">Booting combat systems…</p>
+    </div>
+  </div>
+
+  <!-- ================= MAIN MENU ================= -->
+  <div id="main-menu" class="screen menu-screen">
+    <div class="menu-bg-overlay"></div>
+    <div class="menu-panel">
+      <h1 class="game-logo">WAR&nbsp;RACING<span class="logo-accent">ARENA</span></h1>
+      <p class="tagline">Drive. Destroy. Dominate.</p>
+      <nav class="menu-nav">
+        <button class="btn btn-primary" data-action="play">▶ DEPLOY</button>
+        <button class="btn" data-action="garage">🛠 GARAGE</button>
+        <button class="btn" data-action="upgrades">⚙ UPGRADES</button>
+        <button class="btn" data-action="achievements">🏆 ACHIEVEMENTS</button>
+        <button class="btn" data-action="stats">📊 STATISTICS</button>
+        <button class="btn" data-action="settings">🎚 SETTINGS</button>
+      </nav>
+      <div class="wallet-bar" id="menu-wallet"></div>
+      <p class="version">v1.0 · Single-file engine · WASD / Arrows to drive</p>
+    </div>
+  </div>
+
+  <!-- ================= MODE SELECT ================= -->
+  <div id="mode-select" class="screen menu-screen">
+    <div class="menu-bg-overlay"></div>
+    <div class="menu-panel wide">
+      <h2 class="panel-title">SELECT MISSION</h2>
+      <div class="select-row">
+        <div class="select-col">
+          <h3>Game Mode</h3>
+          <div id="mode-list" class="card-list"></div>
+        </div>
+        <div class="select-col">
+          <h3>Battle Zone</h3>
+          <div id="biome-list" class="card-list"></div>
+        </div>
+        <div class="select-col">
+          <h3>Difficulty</h3>
+          <div id="difficulty-list" class="card-list"></div>
+        </div>
+      </div>
+      <div class="menu-actions">
+        <button class="btn" data-action="back-menu">← BACK</button>
+        <button class="btn btn-primary" data-action="launch">LAUNCH MISSION ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= GARAGE ================= -->
+  <div id="garage" class="screen menu-screen">
+    <div class="menu-bg-overlay"></div>
+    <div class="menu-panel wide">
+      <h2 class="panel-title">GARAGE</h2>
+      <div class="select-row">
+        <div class="select-col grow">
+          <h3>Combat Vehicles</h3>
+          <div id="vehicle-list" class="card-list"></div>
+        </div>
+        <div class="select-col grow">
+          <h3>Weapon Loadout</h3>
+          <div id="weapon-list" class="card-list"></div>
+        </div>
+      </div>
+      <div class="menu-actions">
+        <button class="btn" data-action="back-menu">← BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= UPGRADES ================= -->
+  <div id="upgrades" class="screen menu-screen">
+    <div class="menu-bg-overlay"></div>
+    <div class="menu-panel wide">
+      <h2 class="panel-title">VEHICLE UPGRADES</h2>
+      <div id="upgrade-grid" class="upgrade-grid"></div>
+      <div class="menu-actions">
+        <div class="wallet-bar" id="upgrade-wallet"></div>
+        <button class="btn" data-action="back-menu">← BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ACHIEVEMENTS ================= -->
+  <div id="achievements" class="screen menu-screen">
+    <div class="menu-bg-overlay"></div>
+    <div class="menu-panel wide">
+      <h2 class="panel-title">ACHIEVEMENTS</h2>
+      <div id="achievement-grid" class="achievement-grid"></div>
+      <div class="menu-actions">
+        <button class="btn" data-action="back-menu">← BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= STATISTICS ================= -->
+  <div id="stats" class="screen menu-screen">
+    <div class="menu-bg-overlay"></div>
+    <div class="menu-panel">
+      <h2 class="panel-title">CAREER STATISTICS</h2>
+      <div id="stats-grid" class="stats-grid"></div>
+      <div class="menu-actions">
+        <button class="btn btn-danger" data-action="reset-save">RESET ALL DATA</button>
+        <button class="btn" data-action="back-menu">← BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS ================= -->
+  <div id="settings" class="screen menu-screen">
+    <div class="menu-bg-overlay"></div>
+    <div class="menu-panel">
+      <h2 class="panel-title">SETTINGS</h2>
+      <div id="settings-list" class="settings-list"></div>
+      <div class="menu-actions">
+        <button class="btn" data-action="back-menu">← BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= IN-GAME HUD ================= -->
+  <div id="hud" class="hud hidden">
+    <!-- Top bar: objectives / position -->
+    <div class="hud-top">
+      <div class="hud-objective" id="hud-objective">Objective</div>
+      <div class="hud-position"><span id="hud-place">1st</span><small id="hud-place-sub">/ 4</small></div>
+      <div class="hud-timer" id="hud-timer">00:00</div>
+    </div>
+
+    <!-- Mini-map -->
+    <canvas id="minimap" width="180" height="180" class="minimap"></canvas>
+
+    <!-- Bottom-left: health / shield / boost -->
+    <div class="hud-vitals">
+      <div class="bar-group">
+        <span class="bar-label">HULL</span>
+        <div class="bar"><div id="bar-health" class="bar-fill health"></div></div>
+      </div>
+      <div class="bar-group">
+        <span class="bar-label">SHIELD</span>
+        <div class="bar"><div id="bar-shield" class="bar-fill shield"></div></div>
+      </div>
+      <div class="bar-group">
+        <span class="bar-label">BOOST</span>
+        <div class="bar"><div id="bar-boost" class="bar-fill boost"></div></div>
+      </div>
+    </div>
+
+    <!-- Bottom-center: speed -->
+    <div class="hud-speedo">
+      <div class="speed-value"><span id="speed-num">0</span><small>KM/H</small></div>
+      <div class="gear" id="gear-ind">D</div>
+    </div>
+
+    <!-- Bottom-right: weapons -->
+    <div class="hud-weapons" id="hud-weapons"></div>
+
+    <!-- Top-right wallet & xp -->
+    <div class="hud-wallet" id="hud-wallet"></div>
+
+    <!-- Center reticle -->
+    <div class="reticle"></div>
+
+    <!-- Floating combat text container -->
+    <div id="floating-layer" class="floating-layer"></div>
+
+    <!-- Kill / event feed -->
+    <div id="event-feed" class="event-feed"></div>
+
+    <!-- Boost / damage vignette -->
+    <div id="vignette" class="vignette"></div>
+  </div>
+
+  <!-- ================= PAUSE MENU ================= -->
+  <div id="pause-menu" class="screen overlay-screen hidden">
+    <div class="menu-panel narrow">
+      <h2 class="panel-title">PAUSED</h2>
+      <nav class="menu-nav">
+        <button class="btn btn-primary" data-action="resume">▶ RESUME</button>
+        <button class="btn" data-action="restart">↻ RESTART</button>
+        <button class="btn btn-danger" data-action="abort">✖ ABORT MISSION</button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ================= RESULT (victory/defeat) ================= -->
+  <div id="result-screen" class="screen overlay-screen hidden">
+    <div class="menu-panel">
+      <h2 id="result-title" class="panel-title">VICTORY</h2>
+      <div id="result-body" class="result-body"></div>
+      <div class="menu-actions">
+        <button class="btn" data-action="restart">↻ REPLAY</button>
+        <button class="btn btn-primary" data-action="abort">CONTINUE →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Achievement / notification toasts -->
+  <div id="toast-layer" class="toast-layer"></div>
+
+  <!-- 3D render target -->
+  <canvas id="game-canvas"></canvas>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
